@@ -1,0 +1,68 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Event {
+  id          String      @id @default(cuid())
+  title       String
+  description String?
+  banner      String?     // url
+  startDate   DateTime?
+  endDate     DateTime?
+  status      EventStatus @default(UPCOMING)
+  candidates  Candidate[] 
+  votes       Vote[]
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+}
+
+model Candidate {
+  id        String           @id @default(cuid())
+  name      String
+  bio       String?
+  imageUrl  String?
+  photos    CandidatePhoto[]
+  event     Event            @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  eventId   String
+  votes     Vote[]
+  order     Int              @default(0)
+  createdAt DateTime         @default(now())
+  updatedAt DateTime         @updatedAt
+}
+
+model CandidatePhoto {
+  id          String     @id @default(cuid())
+  candidate   Candidate  @relation(fields: [candidateId], references: [id], onDelete: Cascade)
+  candidateId String
+  url         String
+  createdAt   DateTime   @default(now())
+}
+
+model Vote {
+  id          String   @id @default(cuid())
+  event       Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  eventId     String
+  candidate   Candidate @relation(fields: [candidateId], references: [id], onDelete: Cascade)
+  candidateId String
+  voterIp     String
+  deviceId    String
+  userAgent   String?
+  createdAt   DateTime @default(now())
+
+  @@index([eventId])
+  @@index([candidateId])
+  @@index([deviceId])
+  @@index([voterIp])
+  @@unique([eventId, deviceId]) // empêche device de voter 2x pour un même event
+}
+ 
+enum EventStatus {
+  UPCOMING
+  ONGOING
+  FINISHED
+}
